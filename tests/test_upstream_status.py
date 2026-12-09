@@ -83,3 +83,26 @@ def test_provider_rejection_keeps_its_status(server_config_fn: ServerFixture):
 )
 def test_only_request_errors_show_the_provider_message(error, message):
     assert upstream_message(error) == message
+
+
+async def test_stream_error_chunk_shows_the_provider_message():
+    async def failing_connection(_prompt, callback=None, **_kwargs):
+        await callback("Hel")
+        raise openai_error(400, {"message": "no such tool"})
+
+    bootstrap(
+        Config(
+            connections={"upstream": failing_connection},
+            routing={"*": "upstream.*"},
+            api_key_check=lambda api_key: "default",
+        ),
+        debug=False,
+    )
+    response = await chat_completions(
+        ChatCompletionRequest(
+            model="any", messages=[{"role": "user", "content": "Hi"}], stream=True
+        ),
+        Request(scope={"type": "http", "headers": []}),
+    )
+    stream = "".join([chunk async for chunk in response.body_iterator])
+    assert '"error": {"message": "no such tool", "type": "APIStatusError"}' in stream

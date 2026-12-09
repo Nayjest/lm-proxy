@@ -53,7 +53,7 @@ Extension points (all configured by reference, no core changes needed):
 
 ## Conventions
 
-- Errors surfaced to clients use OpenAI's error envelope (`{"error": {"message","type","param","code"}}`); see `errors.py:OpenAIHTTPException`.
+- Errors surfaced to clients use OpenAI's error envelope (`{"error": {"message","type","param","code"}}`); see `errors.py:OpenAIHTTPException`. A provider's own message reaches the client only when it rejects the request (400, 404, 422).
 - Debug mode (`LM_PROXY_DEBUG` env or `--debug`) raises full tracebacks and sets DEBUG logging; otherwise exceptions are logged and a sanitized error returned. CLI flags override env.
 - Streaming errors are not HTTP errors: they arrive as a final SSE chunk carrying an `error` object and `finish_reason: "error"`, followed by `data: [DONE]`.
 - `config.encryption_key` salts the MD5 `api_key_id` hash used to identify keys in logs — client API keys are never logged raw.

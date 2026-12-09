@@ -12,6 +12,19 @@ def upstream_status(e: Exception) -> int:
     return next((s for s in statuses if isinstance(s, int) and 400 <= s < 600), 502)
 
 
+def upstream_message(e: Exception) -> str | None:
+    """The upstream provider's message if it rejected the client's request, None otherwise."""
+    if upstream_status(e) not in (400, 404, 422):
+        return None
+    body = getattr(e, "body", None)
+    error = body.get("error", body) if isinstance(body, dict) else None
+    messages = (
+        error.get("message") if isinstance(error, dict) else None,  # OpenAI, Anthropic
+        getattr(e, "message", None),  # Google
+    )
+    return next((m for m in messages if isinstance(m, str)), None)
+
+
 class OpenAIHTTPException(Exception):
     """
     OpenAI API-compatible exception.

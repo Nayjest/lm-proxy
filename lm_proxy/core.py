@@ -21,7 +21,7 @@ from .base_types import ChatCompletionRequest, RequestContext
 from .bootstrap import env
 from .config import Config
 from .utils import get_client_ip
-from .errors import OpenAIHTTPException, upstream_status
+from .errors import OpenAIHTTPException, upstream_message, upstream_status
 
 
 def parse_routing_rule(rule: str, config: Config) -> tuple[str, str]:
@@ -311,8 +311,9 @@ async def chat_completions(request: ChatCompletionRequest, raw_request: Request)
         await log_non_blocking(ctx)
         error_details = f" [{type(e).__name__}]: {e}" if env.debug else ""
         logging.exception(e)
+        message = upstream_message(e) or "Error processing upstream provider response"
         raise OpenAIHTTPException(
-            message="Error processing upstream provider response" + error_details,
+            message=message + error_details,
             status_code=upstream_status(e),
             error_type="upstream_error",
             code="upstream_error",

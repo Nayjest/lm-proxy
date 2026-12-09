@@ -8,7 +8,7 @@ from lm_proxy.base_types import ChatCompletionRequest
 from lm_proxy.bootstrap import bootstrap
 from lm_proxy.config import Config
 from lm_proxy.core import chat_completions
-from lm_proxy.errors import OpenAIHTTPException
+from lm_proxy.errors import OpenAIHTTPException, upstream_message
 from tests.conftest import ServerFixture
 
 
@@ -17,9 +17,9 @@ class ProviderError(Exception):
         self.__dict__.update(attrs)
 
 
-def openai_error(status: int) -> openai.APIStatusError:
+def openai_error(status: int, body=None) -> openai.APIStatusError:
     response = httpx.Response(status, request=httpx.Request("POST", "http://upstream"))
-    return openai.APIStatusError("refused", response=response, body=None)
+    return openai.APIStatusError("refused", response=response, body=body)
 
 
 @pytest.mark.parametrize(
@@ -65,3 +65,21 @@ def test_provider_rejection_keeps_its_status(server_config_fn: ServerFixture):
     )
     assert response.status_code == 400
     assert response.json()["error"]["type"] == "upstream_error"
+    assert "messages" in response.json()["error"]["message"]
+
+
+@pytest.mark.parametrize(
+    "error, message",
+    [
+        (openai_error(400, {"message": "no messages"}), "no messages"),
+        (ProviderError(status_code=422, body={"error": {"message": "bad"}}), "bad"),  # Anthropic
+        (ProviderError(code=404, message="no such model"), "no such model"),  # Google
+        (openai_error(400, {"detail": "unknown shape"}), "refused"),
+        (ProviderError(status_code=400), None),
+        (openai_error(401, {"message": "wrong key"}), None),
+        (openai_error(429, {"message": "out of quota"}), None),
+        (RuntimeError("internals"), None),
+    ],
+)
+def test_only_request_errors_show_the_provider_message(error, message):
+    assert upstream_message(error) == message

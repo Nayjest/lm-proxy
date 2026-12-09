@@ -92,6 +92,12 @@ def finish_printing_llm_response(ctx: RequestContext):
             handler(ctx.response)
 
 
+def error_message(e: Exception) -> str:
+    """What the client is told about a failed upstream call."""
+    details = f" [{type(e).__name__}]: {e}" if env.debug else ""
+    return "Error processing upstream provider response" + details
+
+
 async def process_stream(
     async_llm_func,
     request: ChatCompletionRequest,
@@ -120,7 +126,7 @@ async def process_stream(
             "choices": [{"index": 0, "delta": delta}],
         }
         if error is not None:
-            obj["error"] = {"message": str(error), "type": type(error).__name__}
+            obj["error"] = {"message": error_message(error), "type": type(error).__name__}
             if finish_reason is None:
                 finish_reason = "error"
         if finish_reason is not None:
@@ -310,10 +316,9 @@ async def chat_completions(request: ChatCompletionRequest, raw_request: Request)
         ctx.error = e
         finish_printing_llm_response(ctx)
         await log_non_blocking(ctx)
-        error_details = f" [{type(e).__name__}]: {e}" if env.debug else ""
         logging.exception(e)
         raise OpenAIHTTPException(
-            message="Error processing upstream provider response" + error_details,
+            message=error_message(e),
             status_code=upstream_status(e),
             error_type="upstream_error",
             code="upstream_error",

@@ -92,7 +92,8 @@ def finish_printing_llm_response(ctx: RequestContext):
 
 def error_message(e: Exception) -> str:
     """What the client is told about a failed upstream call."""
-    message = upstream_message(e) or "Error processing upstream provider response"
+    details = upstream_message(e)
+    message = "Error processing upstream provider response" + (f": {details}" if details else "")
     return message + (f" [{type(e).__name__}]: {e}" if env.debug else "")
 
 

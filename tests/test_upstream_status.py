@@ -65,7 +65,9 @@ def test_provider_rejection_keeps_its_status(server_config_fn: ServerFixture):
     )
     assert response.status_code == 400
     assert response.json()["error"]["type"] == "upstream_error"
-    assert "messages" in response.json()["error"]["message"]
+    message = response.json()["error"]["message"]
+    assert message.startswith("Error processing upstream provider response: ")
+    assert "messages" in message
 
 
 @pytest.mark.parametrize(
@@ -105,4 +107,5 @@ async def test_stream_error_chunk_shows_the_provider_message():
         Request(scope={"type": "http", "headers": []}),
     )
     stream = "".join([chunk async for chunk in response.body_iterator])
-    assert '"error": {"message": "no such tool", "type": "APIStatusError"}' in stream
+    message = "Error processing upstream provider response: no such tool"
+    assert f'"error": {{"message": "{message}", "type": "APIStatusError"}}' in stream

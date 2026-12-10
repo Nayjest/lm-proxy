@@ -352,7 +352,7 @@ POST /v1/chat/completions
 ### Models List Endpoint<a id="models-list-endpoint"></a>
 
 
-List and describe all models available through the API.
+List the model IDs configured in LM-Proxy.
 ```http
 GET /v1/models
 ```
@@ -361,9 +361,9 @@ The **LM-Proxy** dynamically builds the models list based on routing rules defin
 Routing keys can reference both **exact model names** and **model name patterns** (e.g., `"gpt*"`, `"claude*"`, etc.).
 
 By default, wildcard patterns are displayed as-is in the models list (e.g., `"gpt*"`, `"claude*"`).  
-This behavior can be customized via the `model_listing_mode` configuration option:
-```
-model_listing_mode = "as_is" | "ignore_wildcards" | "expand_wildcards"
+Set `model_listing_mode` at the top level of your configuration to change this behavior.
+```toml
+model_listing_mode = "ignore_wildcards"
 ```
 
 Available modes:
@@ -710,7 +710,7 @@ For more detailed information, check out these articles:
 
 - **Multiple generations (n > 1):** When proxying requests to Google or Anthropic APIs, only the first generation is returned. Multi-generation support is tracked in [#35](https://github.com/Nayjest/lm-proxy/issues/35).
 
-- **Model listing with wildcards / forwarding actual model metadata:** The `/v1/models` endpoint does not query upstream providers to expand wildcard patterns (e.g., `gpt*`) or fetch model metadata. Only explicitly defined model names are listed [#36](https://github.com/Nayjest/lm-proxy/issues/36).
+- **Upstream model discovery:** The `/v1/models` endpoint builds the list from configured route keys and local metadata. Provider-side wildcard expansion and metadata discovery are tracked in [#36](https://github.com/Nayjest/lm-proxy/issues/36).
 
 
 ## 🔍 Debugging<a id="-debugging"></a>

@@ -326,13 +326,23 @@ async def chat_completions(request: ChatCompletionRequest, raw_request: Request)
     await log_non_blocking(ctx)
     if hasattr(out, "choices") and len(out.choices) > 0 and isinstance(out.choices[0], Choice):
         return JSONResponse({"choices": [c.model_dump(mode="json") for c in out.choices]})
+    message = {"role": "assistant", "content": str(out)}
+    if tool_calls := getattr(out, "tool_calls", None):
+        message["tool_calls"] = [
+            {
+                "id": call.id,
+                "type": "function",
+                "function": {"name": call.name, "arguments": call.arguments},
+            }
+            for call in tool_calls
+        ]
     return JSONResponse(
         {
             "choices": [
                 {
                     "index": 0,
-                    "message": {"role": "assistant", "content": str(out)},
-                    "finish_reason": "stop",
+                    "message": message,
+                    "finish_reason": getattr(out, "finish_reason", None) or "stop",
                 }
             ]
         }

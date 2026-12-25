@@ -44,6 +44,7 @@ class ChatCompletionRequest(BaseModel):
     reasoning_effort: Optional[str] = None
     response_format: Optional[dict] = None
     safety_identifier: Optional[str] = None
+    seed: Optional[int] = None
     service_tier: Optional[str] = None
     stop: Optional[Union[str, List[str]]] = None
     store: Optional[bool] = None
